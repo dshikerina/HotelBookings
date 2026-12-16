@@ -250,14 +250,27 @@ main {
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: var(--ac2);
-  color: #1b2430;
   border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 700;
   font-size: 14px;
+  background: var(--ac2);
+  color: var(--tx);
+}
+.pin.t-hotel {
+  background: #1d4ed8;
+  color: #fff;
+}
+.pin.t-ticket {
+  background: #6d28d9;
+  color: #fff;
+}
+.pin.t-fun {
+  background: #047857;
+  color: #fff;
 }
 
 /* ---------- Сообщения и всплывающие подсказки ---------- */
@@ -324,4 +337,115 @@ main {
   display: flex;
   flex-direction: column;
   gap: 24px;
+}
+
+/* ---------- Картинки и большая карта ---------- */
+.ph {
+  overflow: hidden;
+}
+.pic {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.side.wide {
+  width: 380px;
+}
+.map.big {
+  height: min(72vh, 700px);
+  min-height: 420px;
+}
+.chips {
+  display: flex;
+  gap: 8px 18px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+}
+.chips legend {
+  font-size: 14px;
+  color: var(--mut);
+  padding: 0 6px;
+}
+.chips label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+.chips input {
+  width: 20px;
+  height: 20px;
+}
+.pop {
+  margin-top: 8px;
+}
+@media (max-width: 860px) {
+  .side.wide {
+    width: 100%;
+  }
+  .mapview .main {
+    order: -1;
+    width: 100%;
+  }
+  .map.big {
+    height: 60vh;
+    min-height: 340px;
+  }
+}
+
+/* ---------- Шапка на телефоне: логотип и вход в первой строке, меню прокручивается ниже ---------- */
+@media (max-width: 860px) {
+  .hd {
+    gap: 8px 12px;
+    padding: 10px 16px;
+  }
+  .logo {
+    order: 1;
+    flex: 1;
+  }
+  .auth {
+    order: 2;
+  }
+  .auth .btn {
+    min-height: 40px;
+    padding: 8px 14px;
+  }
+  .hd nav {
+    order: 3;
+    flex: none;
+    width: 100%;
+    flex-wrap: nowrap;
+    gap: 20px;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+}
+
+/* ---------- Галерея фото на странице отеля ---------- */
+.thumbs {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.thumb {
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: pointer;
+  width: 96px;
+  aspect-ratio: 16 / 9;
+  background: none;
+}
+.thumb:hover,
+.thumb:focus-visible {
+  border-color: var(--ac);
+}
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }

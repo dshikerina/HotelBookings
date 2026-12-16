@@ -11,32 +11,40 @@
 
 /* ---------- 1. ДАННЫЕ ---------- */
 /* type: hotel — отель, ticket — билет, fun — развлечение.
-   price: для отеля цена за ночь, для остальных — цена за человека. */
+   price: для отеля цена за ночь, для остальных — цена за человека.
+   pic: какая иллюстрация рисуется на карточке (см. раздел 2а).
+   Чтобы поставить настоящие фото, добавьте объекту список photos: ['img/a.jpg', 'img/b.jpg']
+   (первое — на карточке, все — галерея на странице отеля). */
 var DATA = [
   {
     id: 'h1',
+    pic: 'hotel',
     type: 'hotel',
-    name: 'Отель «Невский»',
-    addr: 'Невский пр., 24',
-    rating: 4.6,
-    price: 5200,
-    lat: 59.9343,
-    lng: 30.3351,
-    desc: 'Номера в центре города, завтрак включён, десять минут до метро.',
+    name: 'Отель «Невский 111»',
+    addr: 'Невский пр., 111/3',
+    rating: 4.1, // 8,2 из 10 на сайтах бронирования, переведено в 5-балльную шкалу
+    price: 6986, // «от», цена за ночь; зависит от дат, уточните при бронировании
+    lat: 59.9316, // координаты приблизительные (рядом с пл. Восстания)
+    lng: 30.359,
+    photos: ['img/nevskii.webp', 'img/nevskii2.webp', 'img/nevskii3.webp'],
+    desc: '3-звёздочный отель на Невском проспекте, 26 номеров, около 650 м до метро «Площадь Восстания». Заселение с 14:00, выезд до 12:00.',
   },
   {
     id: 'h2',
+    pic: 'hotel',
     type: 'hotel',
-    name: 'Хостел «Мост»',
-    addr: 'наб. р. Мойки, 8',
-    rating: 4.3,
-    price: 1900,
-    lat: 59.94,
-    lng: 30.317,
-    desc: 'Недорогой хостел рядом с Дворцовой площадью, общая кухня.',
+    name: 'Отель «Друзья на Фонтанке»',
+    addr: 'наб. реки Фонтанки, 59В',
+    rating: 4.6, // 9,1 из 10 на сайтах бронирования, переведено в 5-балльную шкалу
+    price: 3000, // «от», цена за ночь; зависит от дат и тарифа, уточните при бронировании
+    lat: 59.9262, // координаты приблизительные (район Сенной площади)
+    lng: 30.3225,
+    photos: ['img/friend1.webp', 'img/friend2.webp', 'img/friend3.webp'],
+    desc: 'Отель на набережной Фонтанки, 104 номера, кафе и кухни на этажах, около 8 минут пешком до метро «Сенная площадь».',
   },
   {
     id: 'h3',
+    pic: 'hotel',
     type: 'hotel',
     name: 'Гранд Отель «Петроградский»',
     addr: 'Каменноостровский пр., 40',
@@ -48,6 +56,7 @@ var DATA = [
   },
   {
     id: 'h4',
+    pic: 'hotel',
     type: 'hotel',
     name: 'Отель «Парк»',
     addr: 'ул. Блохина, 12',
@@ -59,6 +68,7 @@ var DATA = [
   },
   {
     id: 'h5',
+    pic: 'hotel',
     type: 'hotel',
     name: 'Апарт-отель «Канал»',
     addr: 'наб. Грибоедова, 30',
@@ -70,6 +80,7 @@ var DATA = [
   },
   {
     id: 'h6',
+    pic: 'hotel',
     type: 'hotel',
     name: 'Отель «Северный»',
     addr: 'Лиговский пр., 55',
@@ -81,6 +92,7 @@ var DATA = [
   },
   {
     id: 't1',
+    pic: 'train',
     type: 'ticket',
     name: 'Поезд Москва — Санкт-Петербург',
     addr: 'Московский вокзал',
@@ -92,6 +104,7 @@ var DATA = [
   },
   {
     id: 't2',
+    pic: 'train',
     type: 'ticket',
     name: 'Поезд Санкт-Петербург — Москва',
     addr: 'Московский вокзал',
@@ -103,6 +116,7 @@ var DATA = [
   },
   {
     id: 'e1',
+    pic: 'museum',
     type: 'fun',
     name: 'Эрмитаж',
     addr: 'Дворцовая пл., 2',
@@ -114,6 +128,7 @@ var DATA = [
   },
   {
     id: 'e2',
+    pic: 'boat',
     type: 'fun',
     name: 'Речная прогулка',
     addr: 'наб. р. Мойки, пристань',
@@ -125,6 +140,7 @@ var DATA = [
   },
   {
     id: 'e3',
+    pic: 'dome',
     type: 'fun',
     name: 'Исаакиевский собор',
     addr: 'Исаакиевская пл., 4',
@@ -136,6 +152,7 @@ var DATA = [
   },
   {
     id: 'e4',
+    pic: 'fountain',
     type: 'fun',
     name: 'Петергоф',
     addr: 'г. Петергоф, Разводная ул., 2',
@@ -253,13 +270,156 @@ function addToPlan(id) {
   p.ids.push(id);
   writeStorage(KEY, p);
   showToast('Добавлено в план: ' + findById(id).name);
+  if (window.onPlanChange) window.onPlanChange();
+}
+/* ---------- 2а. КАРТИНКИ ----------
+   Иллюстрации нарисованы кодом (SVG), поэтому не нужны файлы.
+   Если у объекта есть поле photo, показывается фото, иначе рисунок по полю pic. */
+var SKY = ['#CFE0F7', '#F7DCCB', '#D6EDD9', '#E9D9F2', '#F7EDCB', '#D2E6EC'];
+
+// Рисунки: каждая функция получает цвет неба и возвращает содержимое SVG 320 × 180
+var ART = {
+  // Здание отеля с окнами и дверью
+  hotel: function (sky) {
+    var windows = '';
+    [42, 68, 94].forEach(function (y) {
+      [0, 1, 2, 3, 4].forEach(function (i) {
+        windows +=
+          '<rect x="' + (102 + i * 24) + '" y="' + y + '" width="14" height="16" fill="#F59E0B"/>';
+      });
+    });
+    return [
+      '<rect width="320" height="180" fill="' + sky + '"/>',
+      '<rect y="150" width="320" height="30" fill="#9FB3CC"/>',
+      '<rect x="90" y="30" width="140" height="125" fill="#fff" stroke="#3B4A63" stroke-width="3"/>',
+      '<rect x="85" y="22" width="150" height="10" fill="#3B4A63"/>',
+      windows,
+      '<rect x="145" y="118" width="30" height="37" fill="#2563EB"/>',
+    ].join('');
+  },
+  // Скоростной поезд на рельсах
+  train: function (sky) {
+    var windows = '';
+    [0, 1, 2, 3, 4].forEach(function (i) {
+      windows +=
+        '<rect x="' + (62 + i * 40) + '" y="82" width="28" height="22" rx="4" fill="#9FC3F0"/>';
+    });
+    return [
+      '<rect width="320" height="180" fill="' + sky + '"/>',
+      '<rect y="146" width="320" height="34" fill="#9FB3CC"/>',
+      '<path d="M40 130V86q0-18 18-18h170q40 0 52 40l6 22z" fill="#fff" stroke="#3B4A63" stroke-width="3"/>',
+      '<rect x="40" y="112" width="240" height="8" fill="#2563EB"/>',
+      windows,
+      '<circle cx="90" cy="134" r="10" fill="#3B4A63"/><circle cx="230" cy="134" r="10" fill="#3B4A63"/>',
+      '<path d="M0 148h320" stroke="#3B4A63" stroke-width="4"/>',
+    ].join('');
+  },
+  // Музей: фронтон, колонны, ступени
+  museum: function (sky) {
+    var columns = '';
+    [0, 1, 2, 3, 4, 5].forEach(function (i) {
+      columns +=
+        '<rect x="' +
+        (66 + i * 38) +
+        '" y="76" width="16" height="66" fill="#fff" stroke="#3B4A63" stroke-width="2"/>';
+    });
+    return [
+      '<rect width="320" height="180" fill="' + sky + '"/>',
+      '<polygon points="50,66 160,22 270,66" fill="#fff" stroke="#3B4A63" stroke-width="3"/>',
+      '<rect x="50" y="66" width="220" height="10" fill="#3B4A63"/>',
+      columns,
+      '<rect x="46" y="142" width="228" height="10" fill="#9FB3CC"/>',
+      '<rect x="36" y="152" width="248" height="14" fill="#7C93B3"/>',
+    ].join('');
+  },
+  // Прогулочный катер на воде
+  boat: function (sky) {
+    return [
+      '<rect width="320" height="180" fill="' + sky + '"/>',
+      '<rect y="110" width="320" height="70" fill="#7FB0EA"/>',
+      '<path d="M0 128q20-10 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0" fill="none" stroke="#fff" stroke-width="3"/>',
+      '<path d="M0 152q20-10 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0" fill="none" stroke="#fff" stroke-width="3"/>',
+      '<polygon points="80,96 240,96 214,128 106,128" fill="#2563EB"/>',
+      '<rect x="120" y="66" width="70" height="30" fill="#fff" stroke="#3B4A63" stroke-width="3"/>',
+      '<rect x="130" y="74" width="14" height="12" fill="#9FC3F0"/><rect x="156" y="74" width="14" height="12" fill="#9FC3F0"/>',
+      '<path d="M205 96V54" stroke="#3B4A63" stroke-width="3"/><polygon points="205,54 226,62 205,70" fill="#F59E0B"/>',
+    ].join('');
+  },
+  // Собор с колоннадой и золотым куполом
+  dome: function (sky) {
+    var columns = '';
+    [0, 1, 2, 3, 4, 5].forEach(function (i) {
+      columns +=
+        '<rect x="' +
+        (78 + i * 32) +
+        '" y="98" width="12" height="46" fill="#fff" stroke="#3B4A63" stroke-width="2"/>';
+    });
+    return [
+      '<rect width="320" height="180" fill="' + sky + '"/>',
+      '<rect x="120" y="58" width="80" height="34" fill="#fff" stroke="#3B4A63" stroke-width="3"/>',
+      '<path d="M120 58a40 40 0 0 1 80 0z" fill="#F59E0B" stroke="#3B4A63" stroke-width="3"/>',
+      '<path d="M160 18v-12M154 11h12" stroke="#3B4A63" stroke-width="3"/>',
+      '<polygon points="64,98 160,78 256,98" fill="#fff" stroke="#3B4A63" stroke-width="3"/>',
+      columns,
+      '<rect x="64" y="144" width="192" height="12" fill="#7C93B3"/>',
+    ].join('');
+  },
+  // Парк с фонтаном и золотой статуей
+  fountain: function (sky) {
+    return [
+      '<rect width="320" height="180" fill="' + sky + '"/>',
+      '<rect y="140" width="320" height="40" fill="#8FC9A0"/>',
+      '<rect x="60" y="70" width="200" height="50" fill="#fff" stroke="#3B4A63" stroke-width="3"/>',
+      '<polygon points="60,70 160,40 260,70" fill="#F59E0B" stroke="#3B4A63" stroke-width="3"/>',
+      '<ellipse cx="160" cy="146" rx="80" ry="16" fill="#7FB0EA" stroke="#3B4A63" stroke-width="3"/>',
+      '<path d="M160 146V96M160 110q-30-30-52 6M160 110q30-30 52 6M160 120q-44-40-80 16M160 120q44-40 80 16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>',
+      '<rect x="152" y="84" width="16" height="20" fill="#F59E0B" stroke="#3B4A63" stroke-width="2"/>',
+    ].join('');
+  },
+};
+// Картинка объекта: фото (если задано) или иллюстрация
+function picture(it) {
+  var photo = it.photos ? it.photos[0] : it.photo;
+  if (photo) {
+    return '<img class="pic" src="' + photo + '" alt="' + it.name + '" loading="lazy">';
+  }
+  var n = parseInt(it.id.replace(/\D/g, ''), 10) || 0;
+  return (
+    '<svg class="pic" viewBox="0 0 320 180" role="img" aria-label="Иллюстрация: ' +
+    it.name +
+    '">' +
+    ART[it.pic](SKY[n % SKY.length]) +
+    '</svg>'
+  );
+}
+
+// Ряд маленьких фото под главным (если у объекта больше одного фото)
+function thumbsHtml(it) {
+  if (!it.photos || it.photos.length < 2) return '';
+  return (
+    '<div class="thumbs">' +
+    it.photos
+      .map(function (src, i) {
+        return (
+          '<button class="thumb" type="button" data-src="' +
+          src +
+          '" aria-label="Фото ' +
+          (i + 1) +
+          '"><img src="' +
+          src +
+          '" alt=""></button>'
+        );
+      })
+      .join('') +
+    '</div>'
+  );
 }
 // HTML карточки объекта для каталога
 function cardHtml(it) {
   return (
-    '<article class="card hc"><div class="ph" role="img" aria-label="Фото: ' +
-    it.name +
-    '">Фото</div><h3><a href="#/hotel/' +
+    '<article class="card hc"><div class="ph">' +
+    picture(it) +
+    '</div><h3><a href="#/hotel/' +
     it.id +
     '">' +
     it.name +
@@ -275,8 +435,12 @@ function cardHtml(it) {
 }
 
 /* ---------- 3. КАРТА И ВХОД ---------- */
-// Создать карту Leaflet с маркерами; line=true рисует линию маршрута и нумерует точки
-function mapInit(el, pts, line) {
+// Плитки карты (работают и при открытии файла с компьютера) и подписи значков
+var TILES = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+var LETTERS = { hotel: 'О', ticket: 'Б', fun: 'Р' };
+
+// Создать пустую карту Leaflet в элементе el (или показать сообщение, если Leaflet не загрузился)
+function createMap(el) {
   if (!window.L) {
     el.innerHTML =
       '<p class="msg err">Не удалось загрузить карту. Проверьте подключение к интернету и обновите страницу.</p>';
@@ -285,30 +449,60 @@ function mapInit(el, pts, line) {
   if (el._lm) {
     el._lm.remove();
   }
-  var m = L.map(el);
+  var m = L.map(el).setView([59.9343, 30.3351], 12);
   el._lm = m;
-  m.setView([59.9343, 30.3351], 12);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  L.tileLayer(TILES, {
     maxZoom: 19,
-    attribution: '© OpenStreetMap',
+    subdomains: 'abcd',
+    attribution: '© участники OpenStreetMap, © CARTO',
   }).addTo(m);
+  setTimeout(function () {
+    m.invalidateSize();
+  }, 0);
+  return m;
+}
+// Круглый значок: label — номер или буква, cls — цвет (plan, t-hotel, t-ticket, t-fun)
+function pinIcon(label, cls) {
+  return L.divIcon({
+    className: '',
+    html: '<div class="pin ' + cls + '">' + label + '</div>',
+    iconSize: [30, 30],
+    iconAnchor: [15, 15],
+    popupAnchor: [0, -14],
+  });
+}
+// Мини-карта для страницы отеля и плана; line=true нумерует точки и рисует маршрут
+function mapInit(el, pts, line) {
+  var m = createMap(el);
+  if (!m) return null;
   var ll = pts.map(function (it, i) {
-    L.marker([it.lat, it.lng], {
-      title: it.name,
-      icon: L.divIcon({
-        className: '',
-        html: '<div class="pin">' + (line ? i + 1 : '') + '</div>',
-        iconSize: [30, 30],
-      }),
-    })
+    var icon = line ? pinIcon(i + 1, 'plan') : pinIcon(LETTERS[it.type], 't-' + it.type);
+    L.marker([it.lat, it.lng], { title: it.name, icon: icon })
       .addTo(m)
       .bindPopup('<b>' + it.name + '</b><br>' + it.addr);
     return [it.lat, it.lng];
   });
-  if (line && ll.length > 1)
+  if (line && ll.length > 1) {
     L.polyline(ll, { color: '#2563EB', weight: 4, dashArray: '10 6' }).addTo(m);
+  }
   if (ll.length) m.fitBounds(ll, { padding: [40, 40], maxZoom: 15 });
   return m;
+}
+// Текст всплывающего окна точки на большой карте
+function popupHtml(it, inPlan) {
+  var price = it.type === 'hotel' ? formatPrice(it.price) + ' / ночь' : formatPrice(it.price);
+  return (
+    '<b>' +
+    it.name +
+    '</b><br>' +
+    it.addr +
+    '<br>' +
+    price +
+    '<br>' +
+    (inPlan
+      ? '<button class="btn btn2 small pop" data-del="' + it.id + '">Убрать из плана</button>'
+      : '<button class="btn small pop" data-add="' + it.id + '">Добавить в план</button>')
+  );
 }
 // Показать имя пользователя и кнопку «Выйти» вместо «Войти»
 function authInit() {
@@ -406,7 +600,11 @@ var pages = {
     }
     document.title = it.name + ' — TripMix';
     box.innerHTML =
-      '<div class="split"><div class="main"><div class="ph" role="img" aria-label="Главное фото">Главное фото</div></div><aside class="card side" style="width:420px"><h1 style="font-size:28px">' +
+      '<div class="split"><div class="main"><div class="ph" id="mainPhoto">' +
+      picture(it) +
+      '</div>' +
+      thumbsHtml(it) +
+      '</div><aside class="card side wide"><h1 style="font-size:28px">' +
       it.name +
       '</h1><p class="mut">' +
       it.addr +
@@ -434,35 +632,116 @@ var pages = {
         .join('');
     });
   },
-  // Карта: список выбранных мест и маршрут
+  // Карта: все объекты каталога, мой маршрут, фильтры, «Где я»
   map: function () {
-    var p = getPlan(),
-      its = p.ids.map(findById).filter(Boolean),
-      L2 = $('#items');
-    if (!its.length) {
-      L2.innerHTML =
-        '<p class="msg">В плане пока нет объектов. Добавьте их в <a href="#/hotels"><u>каталоге отелей</u></a> или в разделе <a href="#/tickets"><u>билетов и развлечений</u></a>.</p>';
-    } else
-      L2.innerHTML =
-        its
-          .map(function (x, i) {
-            return (
-              '<div class="card it"><span class="num">' +
-              (i + 1) +
-              '</span><div class="t"><b>' +
-              x.name +
-              '</b><p class="mut">' +
-              TYPES[x.type] +
-              '</p></div></div>'
-            );
+    var m = createMap($('#map'));
+    if (!m) return;
+    var layer = L.layerGroup().addTo(m),
+      here = null,
+      show = { hotel: true, ticket: true, fun: true };
+
+    // Перерисовать маркеры, маршрут и список слева
+    function draw() {
+      var p = getPlan(),
+        its = p.ids.map(findById).filter(Boolean),
+        line = [];
+      layer.clearLayers();
+      DATA.forEach(function (it) {
+        if (!show[it.type] || p.ids.indexOf(it.id) > -1) return;
+        L.marker([it.lat, it.lng], {
+          title: it.name,
+          icon: pinIcon(LETTERS[it.type], 't-' + it.type),
+        })
+          .addTo(layer)
+          .bindPopup(popupHtml(it, false));
+      });
+      its.forEach(function (it, i) {
+        L.marker([it.lat, it.lng], {
+          title: it.name,
+          icon: pinIcon(i + 1, 'plan'),
+          zIndexOffset: 1000,
+        })
+          .addTo(layer)
+          .bindPopup(popupHtml(it, true));
+        line.push([it.lat, it.lng]);
+      });
+      if (line.length > 1) {
+        L.polyline(line, { color: '#2563EB', weight: 4, dashArray: '10 6' }).addTo(layer);
+      }
+      $('#items').innerHTML = its.length
+        ? its
+            .map(function (x, i) {
+              return (
+                '<div class="card it"><span class="num">' +
+                (i + 1) +
+                '</span><div class="t"><b>' +
+                x.name +
+                '</b><p class="mut">' +
+                TYPES[x.type] +
+                '</p></div></div>'
+              );
+            })
+            .join('') +
+          '<div class="card"><p class="mut">Расстояние: ' +
+          routeLength(p).toFixed(1).replace('.', ',') +
+          ' км</p><b>Итого: ' +
+          formatPrice(totalCost(p)) +
+          '</b></div>'
+        : '<p class="msg">В плане пока нет объектов. Нажмите на точку на карте и выберите «Добавить в план».</p>';
+    }
+    // Приблизить карту к маршруту (или ко всем объектам, если план пуст)
+    function fit() {
+      var its = getPlan().ids.map(findById).filter(Boolean);
+      var pts = (its.length ? its : DATA).map(function (it) {
+        return [it.lat, it.lng];
+      });
+      m.fitBounds(pts, { padding: [40, 40], maxZoom: 15 });
+    }
+    // Галочки «Показать на карте»
+    document.querySelectorAll('#mapFilters input').forEach(function (c) {
+      show[c.value] = c.checked;
+      c.onchange = function () {
+        show[c.value] = c.checked;
+        draw();
+      };
+    });
+    $('#fitRoute').onclick = fit;
+    // Кнопка «Где я» (GPS браузера)
+    $('#locate').onclick = function () {
+      var msg = $('#locMsg');
+      msg.hidden = false;
+      if (!navigator.geolocation) {
+        msg.textContent = 'Ваш браузер не умеет определять местоположение.';
+        return;
+      }
+      msg.textContent = 'Определяем местоположение…';
+      navigator.geolocation.getCurrentPosition(
+        function (pos) {
+          var ll = [pos.coords.latitude, pos.coords.longitude];
+          if (here) here.remove();
+          here = L.circleMarker(ll, {
+            radius: 9,
+            color: '#fff',
+            weight: 3,
+            fillColor: '#111827',
+            fillOpacity: 1,
           })
-          .join('') +
-        '<div class="card"><p class="mut">Расстояние: ' +
-        routeLength(p).toFixed(1).replace('.', ',') +
-        ' км</p><b>Итого: ' +
-        formatPrice(totalCost(p)) +
-        '</b></div>';
-    mapInit($('#map'), its, true);
+            .addTo(m)
+            .bindPopup('Вы здесь');
+          m.setView(ll, 14);
+          msg.hidden = true;
+        },
+        function () {
+          msg.textContent =
+            'Не удалось определить местоположение. Разрешите доступ в браузере (нужен HTTPS или localhost).';
+        },
+        { timeout: 10000 },
+      );
+    };
+    // Если план изменили (кнопки во всплывающих окнах), перерисовать карту, не сбрасывая масштаб
+    window.onPlanChange = draw;
+    draw();
+    fit();
   },
   // Мой план: список, кнопки Вверх/Вниз/Удалить, сохранение
   plan: function () {
@@ -624,6 +903,20 @@ var pages = {
 document.addEventListener('click', function (e) {
   var b = e.target.closest('[data-add]');
   if (b) addToPlan(b.dataset.add);
+  // Клик по маленькому фото меняет главное
+  var th = e.target.closest('.thumb');
+  if (th) $('#mainPhoto img').src = th.dataset.src;
+  // Кнопка «Убрать из плана» во всплывающем окне карты
+  var d = e.target.closest('[data-del]');
+  if (d) {
+    var p = getPlan();
+    p.ids = p.ids.filter(function (id) {
+      return id !== d.dataset.del;
+    });
+    writeStorage(KEY, p);
+    showToast('Убрано из плана');
+    if (window.onPlanChange) window.onPlanChange();
+  }
 });
 
 /* ---------- 5. ПЕРЕКЛЮЧЕНИЕ РАЗДЕЛОВ ----------
@@ -631,6 +924,7 @@ document.addEventListener('click', function (e) {
 var VIEWS = ['index', 'hotels', 'hotel', 'tickets', 'map', 'plan', 'login'];
 // Определить раздел по адресу, показать его и запустить его логику
 function route() {
+  window.onPlanChange = null; // сбросить обработчик карты предыдущего раздела
   var parts = location.hash.replace(/^#\/?/, '').split('/'),
     v = parts[0] || 'index';
   if (VIEWS.indexOf(v) < 0) v = 'index';
