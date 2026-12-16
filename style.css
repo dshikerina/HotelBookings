@@ -1,0 +1,327 @@
+/* TripMix — стили сайта
+   Разделы: переменные, шапка, кнопки, карточки, формы, сетки, карта, сообщения, адаптивность */
+
+/* ---------- Цвета (меняйте здесь) ---------- */
+:root {
+  --bg: #f7f8fa;
+  --tx: #1b2430;
+  --mut: #4a5870;
+  --ac: #2563eb;
+  --ac2: #f59e0b;
+  --bd: #e3e8ef;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family: Inter, Arial, sans-serif;
+  color: var(--tx);
+  background: var(--bg);
+  line-height: 1.45;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+/* ---------- Шапка и меню ---------- */
+.hd {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 14px 48px;
+  background: #fff;
+  border-bottom: 1px solid var(--bd);
+  flex-wrap: wrap;
+}
+.logo {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ac);
+}
+.hd nav {
+  display: flex;
+  gap: 22px;
+  flex: 1;
+  font-size: 15px;
+  flex-wrap: wrap;
+}
+.hd nav a {
+  padding: 10px 0;
+  border-bottom: 2px solid transparent;
+}
+.hd nav a:hover,
+.hd nav a[aria-current] {
+  border-color: var(--ac);
+}
+.auth {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 15px;
+}
+
+/* ---------- Кнопки ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 18px;
+  min-height: 44px;
+  background: var(--ac);
+  color: #fff;
+  border: 0;
+  border-radius: 10px;
+  font:
+    600 15px Inter,
+    Arial,
+    sans-serif;
+  cursor: pointer;
+}
+.btn:hover {
+  background: #1d4ed8;
+}
+.btn2 {
+  background: #fff;
+  color: var(--tx);
+  border: 1px solid #c9d2de;
+}
+.btn2:hover {
+  background: #eef2f8;
+}
+.btn.small {
+  min-height: 40px;
+  padding: 8px 14px;
+}
+
+/* ---------- Основная область и карточки ---------- */
+main {
+  padding: 32px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 1360px;
+  margin: 0 auto;
+}
+.card {
+  background: #fff;
+  border: 1px solid var(--bd);
+  border-radius: 14px;
+  padding: 20px;
+}
+.ph {
+  background: #dce6f5;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #3b4a63;
+  font-size: 14px;
+  aspect-ratio: 16/9;
+  width: 100%;
+}
+
+/* ---------- Поля форм ---------- */
+.in {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--mut);
+}
+.in input,
+.in select {
+  height: 44px;
+  border: 1px solid #c9d2de;
+  border-radius: 10px;
+  padding: 0 12px;
+  font:
+    15px Inter,
+    Arial,
+    sans-serif;
+  background: #fff;
+  color: var(--tx);
+  width: 100%;
+}
+.mut {
+  color: var(--mut);
+  font-size: 14px;
+}
+.row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.row > .in {
+  flex: 1;
+  min-width: 140px;
+}
+
+/* ---------- Раскладки: колонки, сетка карточек, главный экран ---------- */
+.split {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+}
+.split > .main {
+  flex: 1;
+  min-width: 0;
+}
+.side {
+  width: 300px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 16px;
+}
+.hc {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.hc .bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+.hero {
+  display: flex;
+  gap: 32px;
+  align-items: stretch;
+}
+.hero > * {
+  flex: 1;
+  min-width: 0;
+}
+.hero h1 {
+  font-size: 44px;
+  line-height: 1.15;
+}
+
+/* ---------- Карта и маркеры ---------- */
+.map {
+  height: 560px;
+  border-radius: 12px;
+  background: #e6edf5;
+}
+.map.s {
+  height: 220px;
+}
+
+/* ---------- Элементы списка плана ---------- */
+.it {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.it .t {
+  flex: 1;
+  min-width: 160px;
+}
+.num {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--ac2);
+  color: var(--tx);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  flex: none;
+}
+.pin {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--ac2);
+  color: #1b2430;
+  border: 2px solid #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+/* ---------- Сообщения и всплывающие подсказки ---------- */
+.msg {
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #fef3c7;
+  color: #78350f;
+  font-size: 15px;
+}
+.err {
+  background: #fee2e2;
+  color: #7f1d1d;
+}
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  background: var(--tx);
+  color: #fff;
+  padding: 12px 20px;
+  border-radius: 10px;
+  z-index: 9999;
+}
+.foot {
+  text-align: center;
+  color: var(--mut);
+  font-size: 13px;
+  padding: 24px;
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+/* ---------- Адаптивность (телефоны и планшеты) ---------- */
+@media (max-width: 860px) {
+  .hd,
+  main {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .hero,
+  .split {
+    flex-direction: column;
+  }
+  .hero h1 {
+    font-size: 32px;
+  }
+  .side {
+    width: 100%;
+  }
+  .map {
+    height: 380px;
+  }
+}
+
+[hidden] {
+  display: none !important;
+}
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}

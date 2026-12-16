@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>TripMix — планировщик поездок</title>
+    <meta
+      name="description"
+      content="Планируйте поездку в одном месте: отели, билеты, развлечения и карта маршрута."
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"
+    />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  </head>
+  <body>
+    <!-- ===== Шапка сайта: логотип, меню, вход ===== -->
+    <header class="hd">
+      <a class="logo" href="#/">TripMix</a>
+      <nav aria-label="Основное меню">
+        <a href="#/" data-v="index">Главная</a>
+        <a href="#/hotels" data-v="hotels">Отели</a>
+        <a href="#/tickets" data-v="tickets">Билеты и развлечения</a>
+        <a href="#/map" data-v="map">Карта</a>
+        <a href="#/plan" data-v="plan">Мой план</a>
+      </nav>
+      <div class="auth" id="auth">
+        <a class="btn btn2" href="#/login">Регистрация</a>
+        <a class="btn" href="#/login">Войти</a>
+      </div>
+    </header>
+    <!-- ===== Разделы сайта: показывается один, переключаются скриптом ===== -->
+    <main>
+      <!-- ===== РАЗДЕЛ: Главная: создание поездки ===== -->
+      <section class="view" data-view="index" hidden>
+        <section class="hero">
+          <div style="display: flex; flex-direction: column; gap: 20px; justify-content: center">
+            <h1>Планируйте поездку в одном месте</h1>
+            <p class="mut" style="font-size: 17px">
+              Выберите отель, билеты и развлечения, увидьте всё на карте и сохраните план.
+            </p>
+            <form
+              class="card"
+              id="tripForm"
+              style="display: flex; flex-direction: column; gap: 14px"
+              novalidate
+            >
+              <label class="in">
+                Город
+                <input name="city" value="Санкт-Петербург" required />
+              </label>
+              <div class="row">
+                <label class="in">
+                  Дата начала
+                  <input type="date" name="start" required />
+                </label>
+                <label class="in">
+                  Дата окончания
+                  <input type="date" name="end" required />
+                </label>
+                <label class="in">
+                  Путешественники
+                  <input type="number" name="guests" min="1" max="20" value="2" />
+                </label>
+              </div>
+              <p class="msg err" id="err" role="alert" hidden></p>
+              <button class="btn" type="submit">Создать поездку</button>
+            </form>
+          </div>
+          <div>
+            <img
+              alt="Схема маршрута по городу"
+              style="width: 100%; border-radius: 12px; display: block"
+              src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 400'%3E%3Crect width='600' height='400' fill='%23E6EDF5'/%3E%3Cpath d='M0 300L600 240M0 120L600 160M200 0L260 400M440 0L400 400' stroke='%23fff' stroke-width='14'/%3E%3Cpolyline points='90,300 230,200 370,260 500,120' fill='none' stroke='%232563EB' stroke-width='4' stroke-dasharray='10 6'/%3E%3Cg fill='%23F59E0B'%3E%3Ccircle cx='90' cy='300' r='15'/%3E%3Ccircle cx='230' cy='200' r='15'/%3E%3Ccircle cx='370' cy='260' r='15'/%3E%3Ccircle cx='500' cy='120' r='15'/%3E%3C/g%3E%3C/svg%3E"
+            />
+          </div>
+        </section>
+        <section class="steps">
+          <div class="card">
+            <h3>1. Отели</h3>
+            <p class="mut">Поиск по городу, цене и рейтингу.</p>
+          </div>
+          <div class="card">
+            <h3>2. Билеты и развлечения</h3>
+            <p class="mut">Добавляйте нужное кнопкой «Добавить в план».</p>
+          </div>
+          <div class="card">
+            <h3>3. Карта и маршрут</h3>
+            <p class="mut">Меняйте порядок точек и смотрите стоимость.</p>
+          </div>
+        </section>
+      </section>
+      <!-- ===== РАЗДЕЛ: Каталог отелей ===== -->
+      <section class="view" data-view="hotels" hidden>
+        <div class="split">
+          <form class="card side" id="filters">
+            <h3>Фильтры</h3>
+            <label class="in">
+              Название или город
+              <input id="q" type="search" value="Санкт-Петербург" />
+            </label>
+            <label class="in">
+              Цена до:
+              <b id="pv"></b>
+              <input id="price" type="range" min="1000" max="10000" step="100" value="10000" />
+            </label>
+            <label class="in">
+              Рейтинг
+              <select id="rating">
+                <option value="0">любой</option>
+                <option value="4">от 4,0</option>
+                <option value="4.5">от 4,5</option>
+              </select>
+            </label>
+          </form>
+          <div class="main" style="display: flex; flex-direction: column; gap: 16px">
+            <h1 style="font-size: 30px">Отели</h1>
+            <div class="grid" id="list"></div>
+          </div>
+        </div>
+      </section>
+      <!-- ===== РАЗДЕЛ: Страница отеля (заполняется скриптом) ===== -->
+      <section class="view" data-view="hotel" hidden>
+        <div id="box"><p class="mut">Загрузка…</p></div>
+      </section>
+      <!-- ===== РАЗДЕЛ: Билеты и развлечения ===== -->
+      <section class="view" data-view="tickets" hidden>
+        <h1 style="font-size: 30px">Билеты</h1>
+        <div class="grid" id="ticket"></div>
+        <h1 style="font-size: 30px">Развлечения</h1>
+        <div class="grid" id="fun"></div>
+      </section>
+      <!-- ===== РАЗДЕЛ: Карта и маршрут ===== -->
+      <section class="view" data-view="map" hidden>
+        <div class="split">
+          <div class="side" style="width: 380px">
+            <h1 style="font-size: 28px">Маршрут</h1>
+            <div id="items" style="display: flex; flex-direction: column; gap: 12px"></div>
+          </div>
+          <div class="main"><div class="map" id="map"></div></div>
+        </div>
+      </section>
+      <!-- ===== РАЗДЕЛ: Мой план ===== -->
+      <section class="view" data-view="plan" hidden>
+        <div id="plan"><p class="mut">Загрузка…</p></div>
+      </section>
+      <!-- ===== РАЗДЕЛ: Вход и регистрация ===== -->
+      <section class="view" data-view="login" hidden>
+        <h1 style="font-size: 30px">Вход и регистрация</h1>
+        <div class="row" style="align-items: flex-start">
+          <form
+            class="card"
+            style="flex: 1; min-width: 280px; display: flex; flex-direction: column; gap: 14px"
+            novalidate
+          >
+            <h2>Войти</h2>
+            <label class="in">
+              Электронная почта
+              <input type="email" name="email" autocomplete="email" />
+            </label>
+            <label class="in">
+              Пароль
+              <input type="password" name="password" autocomplete="current-password" />
+            </label>
+            <p class="msg err" role="alert" hidden></p>
+            <button class="btn">Войти</button>
+          </form>
+          <form
+            class="card"
+            style="flex: 1; min-width: 280px; display: flex; flex-direction: column; gap: 14px"
+            novalidate
+          >
+            <h2>Регистрация</h2>
+            <label class="in">
+              Имя
+              <input name="name" autocomplete="name" />
+            </label>
+            <label class="in">
+              Электронная почта
+              <input type="email" name="email" autocomplete="email" />
+            </label>
+            <label class="in">
+              Пароль
+              <input type="password" name="password" autocomplete="new-password" />
+            </label>
+            <p class="msg err" role="alert" hidden></p>
+            <button class="btn">Регистрация</button>
+          </form>
+        </div>
+      </section>
+    </main>
+    <!-- ===== Подвал ===== -->
+    <footer class="foot">TripMix — учебный проект, Московский Политех, 2026</footer>
+    <script src="script.js"></script>
+  </body>
+</html>
