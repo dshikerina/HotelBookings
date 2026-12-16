@@ -1,178 +1,40 @@
 'use strict';
 /* ============================================================
    TripMix — планировщик поездок (учебный проект)
+   Данные хранятся на сервере (FastAPI + БД), в браузере остаётся только токен входа.
+   Карта — Google Maps JavaScript API (ключ приходит с сервера: /api/config).
    Структура файла:
-   1. Данные (отели, билеты, развлечения)
-   2. Вспомогательные функции (хранилище, расчёты)
-   3. Карта и вход
+   1. Обращения к серверу (API) и вход
+   2. Вспомогательные функции
+   2а. Картинки объектов
+   3. Карта Google
    4. Логика каждого раздела сайта
    5. Переключение разделов (маршрутизатор)
    ============================================================ */
 
-/* ---------- 1. ДАННЫЕ ---------- */
-/* type: hotel — отель, ticket — билет, fun — развлечение.
-   price: для отеля цена за ночь, для остальных — цена за человека.
-   pic: какая иллюстрация рисуется на карточке (см. раздел 2а).
-   Чтобы поставить настоящие фото, добавьте объекту список photos: ['img/a.jpg', 'img/b.jpg']
-   (первое — на карточке, все — галерея на странице отеля). */
-var DATA = [
-  {
-    id: 'h1',
-    pic: 'hotel',
-    type: 'hotel',
-    name: 'Отель «Невский 111»',
-    addr: 'Невский пр., 111/3',
-    rating: 4.1, // 8,2 из 10 на сайтах бронирования, переведено в 5-балльную шкалу
-    price: 6986, // «от», цена за ночь; зависит от дат, уточните при бронировании
-    lat: 59.9316, // координаты приблизительные (рядом с пл. Восстания)
-    lng: 30.359,
-    photos: ['img/nevskii.webp', 'img/nevskii2.webp', 'img/nevskii3.webp'],
-    desc: '3-звёздочный отель на Невском проспекте, 26 номеров, около 650 м до метро «Площадь Восстания». Заселение с 14:00, выезд до 12:00.',
-  },
-  {
-    id: 'h2',
-    pic: 'hotel',
-    type: 'hotel',
-    name: 'Отель «Друзья на Фонтанке»',
-    addr: 'наб. реки Фонтанки, 59В',
-    rating: 4.6, // 9,1 из 10 на сайтах бронирования, переведено в 5-балльную шкалу
-    price: 3000, // «от», цена за ночь; зависит от дат и тарифа, уточните при бронировании
-    lat: 59.9262, // координаты приблизительные (район Сенной площади)
-    lng: 30.3225,
-    photos: ['img/friend1.webp', 'img/friend2.webp', 'img/friend3.webp'],
-    desc: 'Отель на набережной Фонтанки, 104 номера, кафе и кухни на этажах, около 8 минут пешком до метро «Сенная площадь».',
-  },
-  {
-    id: 'h3',
-    pic: 'hotel',
-    type: 'hotel',
-    name: 'Гранд Отель «Петроградский»',
-    addr: 'Каменноостровский пр., 40',
-    rating: 4.8,
-    price: 8700,
-    lat: 59.965,
-    lng: 30.3115,
-    desc: 'Просторные номера, спа и ресторан, тихий район у парка.',
-  },
-  {
-    id: 'h4',
-    pic: 'hotel',
-    type: 'hotel',
-    name: 'Отель «Парк»',
-    addr: 'ул. Блохина, 12',
-    rating: 4.4,
-    price: 3400,
-    lat: 59.9535,
-    lng: 30.304,
-    desc: 'Уютный отель у Александровского парка, парковка для гостей.',
-  },
-  {
-    id: 'h5',
-    pic: 'hotel',
-    type: 'hotel',
-    name: 'Апарт-отель «Канал»',
-    addr: 'наб. Грибоедова, 30',
-    rating: 4.5,
-    price: 4600,
-    lat: 59.933,
-    lng: 30.329,
-    desc: 'Апартаменты с кухней, подходят для семей и долгих поездок.',
-  },
-  {
-    id: 'h6',
-    pic: 'hotel',
-    type: 'hotel',
-    name: 'Отель «Северный»',
-    addr: 'Лиговский пр., 55',
-    rating: 4.1,
-    price: 2800,
-    lat: 59.9275,
-    lng: 30.36,
-    desc: 'Простые чистые номера рядом с Московским вокзалом.',
-  },
-  {
-    id: 't1',
-    pic: 'train',
-    type: 'ticket',
-    name: 'Поезд Москва — Санкт-Петербург',
-    addr: 'Московский вокзал',
-    rating: 0,
-    price: 3200,
-    lat: 59.9303,
-    lng: 30.3623,
-    desc: 'Дневной скоростной поезд, время в пути около четырёх часов.',
-  },
-  {
-    id: 't2',
-    pic: 'train',
-    type: 'ticket',
-    name: 'Поезд Санкт-Петербург — Москва',
-    addr: 'Московский вокзал',
-    rating: 0,
-    price: 3100,
-    lat: 59.9303,
-    lng: 30.3623,
-    desc: 'Обратный билет, вечерний рейс.',
-  },
-  {
-    id: 'e1',
-    pic: 'museum',
-    type: 'fun',
-    name: 'Эрмитаж',
-    addr: 'Дворцовая пл., 2',
-    rating: 0,
-    price: 700,
-    lat: 59.9398,
-    lng: 30.3146,
-    desc: 'Один из крупнейших музеев мира. Время работы: 10:30–18:00.',
-  },
-  {
-    id: 'e2',
-    pic: 'boat',
-    type: 'fun',
-    name: 'Речная прогулка',
-    addr: 'наб. р. Мойки, пристань',
-    rating: 0,
-    price: 1100,
-    lat: 59.936,
-    lng: 30.32,
-    desc: 'Часовая прогулка по рекам и каналам. Время работы: 10:00–21:00.',
-  },
-  {
-    id: 'e3',
-    pic: 'dome',
-    type: 'fun',
-    name: 'Исаакиевский собор',
-    addr: 'Исаакиевская пл., 4',
-    rating: 0,
-    price: 400,
-    lat: 59.9343,
-    lng: 30.3061,
-    desc: 'Колоннада собора с видом на город. Время работы: 10:30–18:00.',
-  },
-  {
-    id: 'e4',
-    pic: 'fountain',
-    type: 'fun',
-    name: 'Петергоф',
-    addr: 'г. Петергоф, Разводная ул., 2',
-    rating: 0,
-    price: 1500,
-    lat: 59.883,
-    lng: 29.9086,
-    desc: 'Парк с фонтанами. Время работы: 9:00–20:00.',
-  },
-];
+/* ---------- 1. СЕРВЕР (API) И ВХОД ---------- */
+// Адрес API: по умолчанию тот же сервер, что отдаёт сайт. Если сайт открыт отдельно (Live Server),
+// задайте в config.js:  window.TRIPMIX_API = 'http://localhost:8000';
+var API = (window.TRIPMIX_API || '') + '/api';
+var TOKEN = 'tripmix_token', // токен входа
+  USER = 'tripmix_user', // имя и почта для шапки
+  TRIP = 'tripmix_trip'; // номер текущей поездки
 
-/* ---------- 2. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ---------- */
-/* Подписи типов и ключи localStorage (план, сохранённые планы, пользователь) */
+var DATA = []; // каталог объектов (приходит с сервера)
+var CUR = null; // текущая поездка со всеми объектами, стоимостью и расстояниями (ответ сервера)
+
 var TYPES = { hotel: 'Отель', ticket: 'Билет', fun: 'Развлечение' };
-var KEY = 'tripmix_plan',
-  SAVED = 'tripmix_saved',
-  USER = 'tripmix_user';
+var LETTERS = { hotel: 'О', ticket: 'Б', fun: 'Р' };
+
 // Короткий поиск элемента на странице
 function $(s, r) {
   return (r || document).querySelector(s);
+}
+// Экранирование текста перед вставкой в HTML (защита от внедрения кода)
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
 }
 // Прочитать значение из localStorage (при ошибке вернуть значение по умолчанию)
 function readStorage(k, d) {
@@ -192,58 +54,117 @@ function writeStorage(k, v) {
     return false;
   }
 }
-// Текущий план поездки: { trip: {город, даты, гости}, ids: [id объектов по порядку] }
-function getPlan() {
-  var p = readStorage(KEY, null);
-  if (!p || !Array.isArray(p.ids)) p = { trip: null, ids: [] };
-  return p;
+function isLoggedIn() {
+  return !!readStorage(TOKEN, null);
 }
+// Забыть вход (токен истёк или пользователь вышел)
+function clearAuth() {
+  [TOKEN, USER, TRIP].forEach(function (k) {
+    try {
+      localStorage.removeItem(k);
+    } catch (e) {}
+  });
+  CUR = null;
+}
+// Запрос к серверу. Возвращает Promise с данными; при ошибке — Error с понятным текстом на русском
+function api(method, path, body) {
+  var opts = { method: method, headers: {} },
+    t = readStorage(TOKEN, null);
+  if (t) opts.headers.Authorization = 'Bearer ' + t;
+  if (body !== undefined) {
+    opts.headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(body);
+  }
+  return fetch(API + path, opts).then(
+    function (r) {
+      return r
+        .json()
+        .catch(function () {
+          return null;
+        })
+        .then(function (data) {
+          if (!r.ok) {
+            var e = new Error(
+              data && typeof data.detail === 'string'
+                ? data.detail
+                : 'Ошибка сервера. Попробуйте ещё раз позже.',
+            );
+            e.status = r.status;
+            if (r.status === 401 && t) {
+              clearAuth(); // токен недействителен
+              authInit();
+            }
+            throw e;
+          }
+          return data;
+        });
+    },
+    function () {
+      var e = new Error('Нет связи с сервером. Проверьте подключение и обновите страницу.');
+      e.status = 0;
+      throw e;
+    },
+  );
+}
+// Загрузить текущую поездку с сервера в CUR (если пользователь вошёл и поездка создана)
+function refreshTrip() {
+  var id = readStorage(TRIP, null);
+  if (!id || !isLoggedIn()) {
+    CUR = null;
+    return Promise.resolve(null);
+  }
+  return api('GET', '/trips/' + id).then(
+    function (t) {
+      CUR = t;
+      return t;
+    },
+    function (e) {
+      if (e.status === 404 || e.status === 401) {
+        CUR = null;
+        try {
+          localStorage.removeItem(TRIP);
+        } catch (x) {}
+        return null;
+      }
+      throw e;
+    },
+  );
+}
+// Показать имя пользователя и кнопку «Выйти» вместо «Регистрация / Войти»
+var AUTH_DEFAULT = null;
+function authInit() {
+  var a = $('#auth');
+  if (!a) return;
+  if (AUTH_DEFAULT === null) AUTH_DEFAULT = a.innerHTML;
+  var u = readStorage(USER, null);
+  if (isLoggedIn() && u) {
+    a.innerHTML = '<span>' + esc(u.name) + '</span><button class="btn btn2 small" id="out">Выйти</button>';
+    $('#out').onclick = function () {
+      api('POST', '/auth/logout').catch(function () {});
+      clearAuth();
+      authInit();
+      if (location.hash === '#/' || location.hash === '') route();
+      else location.hash = '#/';
+    };
+  } else {
+    a.innerHTML = AUTH_DEFAULT;
+  }
+}
+
+/* ---------- 2. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ---------- */
 // 5200 -> «5 200 ₽»
 function formatPrice(n) {
   return Number(n).toLocaleString('ru-RU') + ' ₽';
 }
-// Найти объект в каталоге по id
+// 12.34 -> «12,3»
+function formatKm(n) {
+  return Number(n).toFixed(1).replace('.', ',');
+}
+// Найти объект в загруженном каталоге по коду (h1, t1, e1)
 function findById(id) {
   return DATA.filter(function (x) {
     return x.id === id;
   })[0];
-}
-// Количество ночей между датами (не меньше 1)
-function countNights(t) {
-  if (!t || !t.start || !t.end) return 1;
-  var d = Math.round((new Date(t.end) - new Date(t.start)) / 864e5);
-  return Math.max(d, 1);
-}
-// Стоимость объекта: отель — за все ночи, остальное — на всех путешественников
-function itemCost(it, p) {
-  return it.type === 'hotel'
-    ? it.price * countNights(p.trip)
-    : it.price * (p.trip ? +p.trip.guests || 1 : 1);
-}
-// Общая стоимость всех объектов в плане
-function totalCost(p) {
-  return p.ids.reduce(function (s, id) {
-    var it = findById(id);
-    return it ? s + itemCost(it, p) : s;
-  }, 0);
-}
-// Расстояние между двумя точками в километрах (формула гаверсинусов)
-function kmBetween(a, b) {
-  var R = 6371,
-    r = Math.PI / 180,
-    dl = (b.lat - a.lat) * r,
-    dn = (b.lng - a.lng) * r;
-  var h =
-    Math.sin(dl / 2) * Math.sin(dl / 2) +
-    Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dn / 2) * Math.sin(dn / 2);
-  return 2 * R * Math.asin(Math.sqrt(h));
-}
-// Длина маршрута: сумма расстояний между точками по порядку
-function routeLength(p) {
-  var its = p.ids.map(findById).filter(Boolean),
-    s = 0;
-  for (var i = 1; i < its.length; i++) s += kmBetween(its[i - 1], its[i]);
-  return s;
 }
 // Всплывающее сообщение внизу экрана
 function showToast(m) {
@@ -254,24 +175,55 @@ function showToast(m) {
   document.body.appendChild(t);
   setTimeout(function () {
     t.remove();
-  }, 2200);
+  }, 2400);
 }
-// Добавить объект в план (с проверками: есть ли поездка, нет ли дубля)
+// Добавить объект в план (на сервере проверяется: вход, владелец поездки, дубли)
 function addToPlan(id) {
-  var p = getPlan();
-  if (!p.trip) {
+  if (!isLoggedIn()) {
+    showToast('Войдите в аккаунт, чтобы добавлять объекты в план');
+    location.hash = '#/login';
+    return;
+  }
+  var tid = readStorage(TRIP, null);
+  if (!tid) {
     showToast('Сначала создайте поездку на главной странице');
     return;
   }
-  if (p.ids.indexOf(id) > -1) {
-    showToast('Этот объект уже в плане');
-    return;
-  }
-  p.ids.push(id);
-  writeStorage(KEY, p);
-  showToast('Добавлено в план: ' + findById(id).name);
-  if (window.onPlanChange) window.onPlanChange();
+  api('POST', '/trips/' + tid + '/items', { ref: id }).then(
+    function (t) {
+      CUR = t;
+      showToast('Добавлено в план: ' + t.items[t.items.length - 1].name);
+      if (window.onPlanChange) window.onPlanChange();
+    },
+    function (e) {
+      showToast(e.message);
+      if (e.status === 404) {
+        refreshTrip().catch(function () {});
+      }
+    },
+  );
 }
+// Убрать объект из плана (по его коду)
+function removeFromPlan(id) {
+  var tid = readStorage(TRIP, null),
+    pt = CUR
+      ? CUR.items.filter(function (x) {
+          return x.id === id;
+        })[0]
+      : null;
+  if (!tid || !pt) return;
+  api('DELETE', '/trips/' + tid + '/items/' + pt.point_id).then(
+    function (t) {
+      CUR = t;
+      showToast('Убрано из плана');
+      if (window.onPlanChange) window.onPlanChange();
+    },
+    function (e) {
+      showToast(e.message);
+    },
+  );
+}
+
 /* ---------- 2а. КАРТИНКИ ----------
    Иллюстрации нарисованы кодом (SVG), поэтому не нужны файлы.
    Если у объекта есть поле photo, показывается фото, иначе рисунок по полю pic. */
@@ -422,9 +374,9 @@ function cardHtml(it) {
     '</div><h3><a href="#/hotel/' +
     it.id +
     '">' +
-    it.name +
+    esc(it.name) +
     '</a></h3><p class="mut">' +
-    it.addr +
+    esc(it.addr) +
     (it.rating ? ' · рейтинг ' + String(it.rating).replace('.', ',') : '') +
     '</p><div class="bottom"><b>' +
     (it.type === 'hotel' ? 'от ' + formatPrice(it.price) + ' / ночь' : formatPrice(it.price)) +
@@ -433,69 +385,163 @@ function cardHtml(it) {
     '">Добавить в план</button></div></article>'
   );
 }
-
-/* ---------- 3. КАРТА И ВХОД ---------- */
-// Плитки карты (работают и при открытии файла с компьютера) и подписи значков
-var TILES = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-var LETTERS = { hotel: 'О', ticket: 'Б', fun: 'Р' };
-
-// Создать пустую карту Leaflet в элементе el (или показать сообщение, если Leaflet не загрузился)
-function createMap(el) {
-  if (!window.L) {
-    el.innerHTML =
-      '<p class="msg err">Не удалось загрузить карту. Проверьте подключение к интернету и обновите страницу.</p>';
-    return null;
-  }
-  if (el._lm) {
-    el._lm.remove();
-  }
-  var m = L.map(el).setView([59.9343, 30.3351], 12);
-  el._lm = m;
-  L.tileLayer(TILES, {
-    maxZoom: 19,
-    subdomains: 'abcd',
-    attribution: '© участники OpenStreetMap, © CARTO',
-  }).addTo(m);
-  setTimeout(function () {
-    m.invalidateSize();
-  }, 0);
-  return m;
+// Сообщение об ошибке в виде блока
+function errHtml(e) {
+  return '<p class="msg err" role="alert">' + esc(e.message || e) + '</p>';
 }
-// Круглый значок: label — номер или буква, cls — цвет (plan, t-hotel, t-ticket, t-fun)
-function pinIcon(label, cls) {
-  return L.divIcon({
-    className: '',
-    html: '<div class="pin ' + cls + '">' + label + '</div>',
-    iconSize: [30, 30],
-    iconAnchor: [15, 15],
-    popupAnchor: [0, -14],
+
+/* ---------- 3. КАРТА GOOGLE ---------- */
+var GM_ID = 'DEMO_MAP_ID',
+  GM_PROMISE = null,
+  GM_FAILED = false;
+var MAP_ERR =
+  '<p class="msg err" role="alert">Не удалось загрузить карту Google. Проверьте подключение к интернету и ключ Google Maps, затем обновите страницу. Остальные функции сайта работают.</p>';
+
+// Подключить Google Maps JavaScript API один раз (ключ берём с сервера)
+function loadGoogle() {
+  if (window.google && google.maps && google.maps.marker) return Promise.resolve();
+  if (GM_PROMISE) return GM_PROMISE;
+  GM_PROMISE = api('GET', '/config')
+    .then(function (cfg) {
+      GM_ID = cfg.google_map_id || 'DEMO_MAP_ID';
+      if (!cfg.google_maps_key) throw new Error('Ключ Google Maps не задан');
+      return new Promise(function (resolve, reject) {
+        window.__gmReady = resolve;
+        // Google вызывает эту функцию, если ключ неверный или не разрешён для сайта
+        window.gm_authFailure = function () {
+          GM_FAILED = true;
+          document.querySelectorAll('.map').forEach(function (el) {
+            el.innerHTML = MAP_ERR;
+          });
+        };
+        var s = document.createElement('script');
+        s.src =
+          'https://maps.googleapis.com/maps/api/js?key=' +
+          encodeURIComponent(cfg.google_maps_key) +
+          '&language=ru&libraries=marker&v=weekly&callback=__gmReady';
+        s.async = true;
+        s.onerror = function () {
+          reject(new Error('Скрипт карты не загрузился'));
+        };
+        document.head.appendChild(s);
+        setTimeout(function () {
+          reject(new Error('Карта слишком долго загружается'));
+        }, 15000);
+      });
+    })
+    .catch(function (e) {
+      GM_PROMISE = null; // при следующем открытии карты попробуем снова
+      throw e;
+    });
+  return GM_PROMISE;
+}
+// Создать пустую карту в элементе el. Promise: карта или null (если Google Maps недоступен)
+function createMap(el) {
+  el.innerHTML = '<p class="mut" style="padding:16px">Загрузка карты…</p>';
+  return loadGoogle().then(
+    function () {
+      if (GM_FAILED) {
+        el.innerHTML = MAP_ERR;
+        return null;
+      }
+      el.innerHTML = '';
+      var m = new google.maps.Map(el, {
+        center: { lat: 59.9343, lng: 30.3351 },
+        zoom: 12,
+        mapId: GM_ID,
+        mapTypeControl: false,
+        streetViewControl: false,
+        clickableIcons: false,
+      });
+      m._iw = new google.maps.InfoWindow();
+      return m;
+    },
+    function () {
+      el.innerHTML = MAP_ERR;
+      return null;
+    },
+  );
+}
+// Круглый значок на карте: label — номер или буква, cls — цвет (plan, t-hotel, t-ticket, t-fun);
+// html — содержимое всплывающего окна. Возвращает функцию, убирающую значок с карты.
+function addPin(m, it, label, cls, html, z) {
+  var d = document.createElement('div');
+  d.className = 'pin ' + cls;
+  d.textContent = label;
+  d.style.transform = 'translateY(50%)'; // центр значка — в точке объекта
+  var mk = new google.maps.marker.AdvancedMarkerElement({
+    map: m,
+    position: { lat: it.lat, lng: it.lng },
+    content: d,
+    title: it.name,
+    zIndex: z || 0,
+  });
+  mk.addListener('click', function () {
+    m._iw.setContent(html);
+    m._iw.open({ map: m, anchor: mk });
+  });
+  return function () {
+    mk.map = null;
+  };
+}
+// Пунктирная линия маршрута; возвращает функцию, убирающую линию
+function addRoute(m, pts) {
+  var line = new google.maps.Polyline({
+    map: m,
+    path: pts,
+    strokeOpacity: 0,
+    icons: [
+      {
+        icon: { path: 'M 0,-1 0,1', strokeOpacity: 1, strokeColor: '#2563EB', scale: 3 },
+        offset: '0',
+        repeat: '14px',
+      },
+    ],
+  });
+  return function () {
+    line.setMap(null);
+  };
+}
+// Приблизить карту так, чтобы были видны все точки (pts — список {lat, lng})
+function fitTo(m, pts) {
+  if (!pts.length) return;
+  if (pts.length === 1) {
+    m.setCenter(pts[0]);
+    m.setZoom(15);
+    return;
+  }
+  var b = new google.maps.LatLngBounds();
+  pts.forEach(function (p) {
+    b.extend(p);
+  });
+  m.fitBounds(b, 40);
+  google.maps.event.addListenerOnce(m, 'idle', function () {
+    if (m.getZoom() > 15) m.setZoom(15);
   });
 }
 // Мини-карта для страницы отеля и плана; line=true нумерует точки и рисует маршрут
 function mapInit(el, pts, line) {
-  var m = createMap(el);
-  if (!m) return null;
-  var ll = pts.map(function (it, i) {
-    var icon = line ? pinIcon(i + 1, 'plan') : pinIcon(LETTERS[it.type], 't-' + it.type);
-    L.marker([it.lat, it.lng], { title: it.name, icon: icon })
-      .addTo(m)
-      .bindPopup('<b>' + it.name + '</b><br>' + it.addr);
-    return [it.lat, it.lng];
+  return createMap(el).then(function (m) {
+    if (!m) return null;
+    var ll = [];
+    pts.forEach(function (it, i) {
+      var html = '<b>' + esc(it.name) + '</b><br>' + esc(it.addr);
+      addPin(m, it, line ? i + 1 : LETTERS[it.type], line ? 'plan' : 't-' + it.type, html);
+      ll.push({ lat: it.lat, lng: it.lng });
+    });
+    if (line && ll.length > 1) addRoute(m, ll);
+    fitTo(m, ll);
+    return m;
   });
-  if (line && ll.length > 1) {
-    L.polyline(ll, { color: '#2563EB', weight: 4, dashArray: '10 6' }).addTo(m);
-  }
-  if (ll.length) m.fitBounds(ll, { padding: [40, 40], maxZoom: 15 });
-  return m;
 }
 // Текст всплывающего окна точки на большой карте
 function popupHtml(it, inPlan) {
   var price = it.type === 'hotel' ? formatPrice(it.price) + ' / ночь' : formatPrice(it.price);
   return (
     '<b>' +
-    it.name +
+    esc(it.name) +
     '</b><br>' +
-    it.addr +
+    esc(it.addr) +
     '<br>' +
     price +
     '<br>' +
@@ -503,22 +549,6 @@ function popupHtml(it, inPlan) {
       ? '<button class="btn btn2 small pop" data-del="' + it.id + '">Убрать из плана</button>'
       : '<button class="btn small pop" data-add="' + it.id + '">Добавить в план</button>')
   );
-}
-// Показать имя пользователя и кнопку «Выйти» вместо «Войти»
-function authInit() {
-  var u = readStorage(USER, null),
-    a = $('#auth');
-  if (!a) return;
-  if (u) {
-    a.innerHTML =
-      '<span>' +
-      String(u.name).replace(/[<>&]/g, '') +
-      '</span><button class="btn btn2 small" id="out">Выйти</button>';
-    $('#out').onclick = function () {
-      localStorage.removeItem(USER);
-      location.reload();
-    };
-  }
 }
 
 /* ---------- 4. ЛОГИКА РАЗДЕЛОВ ----------
@@ -528,13 +558,17 @@ var pages = {
   index: function () {
     var f = $('#tripForm'),
       err = $('#err'),
-      p = getPlan();
-    if (p.trip) {
-      f.city.value = p.trip.city;
-      f.start.value = p.trip.start;
-      f.end.value = p.trip.end;
-      f.guests.value = p.trip.guests;
-    }
+      btn = f.querySelector('button[type="submit"]');
+    refreshTrip()
+      .then(function (t) {
+        if (t) {
+          f.city.value = t.city;
+          f.start.value = t.start;
+          f.end.value = t.end;
+          f.guests.value = t.guests;
+        }
+      })
+      .catch(function () {});
     f.onsubmit = function (e) {
       e.preventDefault();
       err.hidden = true;
@@ -548,352 +582,458 @@ var pages = {
         err.hidden = false;
         return;
       }
-      var q = getPlan();
-      q.trip = {
+      if (!isLoggedIn()) {
+        showToast('Войдите или зарегистрируйтесь, чтобы создать и сохранить поездку');
+        location.hash = '#/login';
+        return;
+      }
+      btn.disabled = true;
+      api('POST', '/trips', {
         city: f.city.value.trim(),
         start: f.start.value,
         end: f.end.value,
         guests: Math.max(1, +f.guests.value || 1),
-      };
-      writeStorage(KEY, q);
-      location.hash = '#/hotels';
+      })
+        .then(function (t) {
+          CUR = t;
+          writeStorage(TRIP, t.id);
+          location.hash = '#/hotels';
+        })
+        .catch(function (e) {
+          err.textContent = e.message;
+          err.hidden = false;
+        })
+        .then(function () {
+          btn.disabled = false;
+        });
     };
   },
-  // Каталог отелей: поиск и фильтры
+  // Каталог отелей: поиск и фильтры выполняет сервер
   hotels: function () {
     var g = $('#list'),
       f = $('#filters'),
-      p = getPlan();
-    if (p.trip) $('#q').value = p.trip.city;
+      seq = 0,
+      timer = null;
     function draw() {
-      var q = $('#q').value.trim().toLowerCase(),
+      var q = $('#q').value.trim(),
         mx = +$('#price').value,
-        rt = +$('#rating').value;
-      $('#pv').textContent = formatPrice(mx);
-      var r = DATA.filter(function (x) {
-        return (
-          x.type === 'hotel' &&
-          x.price <= mx &&
-          x.rating >= rt &&
-          (!q || (x.name + ' ' + x.addr + ' санкт-петербург').toLowerCase().indexOf(q) > -1)
-        );
-      });
-      g.innerHTML = r.length
-        ? r.map(cardHtml).join('')
-        : '<p class="msg">По вашему запросу ничего не найдено. Измените фильтры.</p>';
+        rt = +$('#rating').value,
+        n = ++seq;
+      g.innerHTML = '<p class="mut">Загрузка…</p>';
+      api(
+        'GET',
+        '/catalog?type=hotel&q=' + encodeURIComponent(q) + '&max_price=' + mx + '&min_rating=' + rt,
+      ).then(
+        function (r) {
+          if (n !== seq) return; // пришёл ответ на устаревший запрос
+          DATA = r;
+          g.innerHTML = r.length
+            ? r.map(cardHtml).join('')
+            : '<p class="msg">По вашему запросу ничего не найдено. Измените фильтры.</p>';
+        },
+        function (e) {
+          if (n === seq) g.innerHTML = errHtml(e);
+        },
+      );
     }
-    f.oninput = draw;
+    f.oninput = function () {
+      $('#pv').textContent = formatPrice(+$('#price').value);
+      clearTimeout(timer);
+      timer = setTimeout(draw, 250);
+    };
     f.onsubmit = function (e) {
       e.preventDefault();
       draw();
     };
-    draw();
+    $('#pv').textContent = formatPrice(+$('#price').value);
+    refreshTrip()
+      .catch(function () {})
+      .then(function () {
+        if (CUR) $('#q').value = CUR.city;
+        draw();
+      });
   },
-  // Страница одного отеля (id берётся из адреса #/hotel/<id>)
+  // Страница одного объекта (код берётся из адреса #/hotel/<id>)
   hotel: function (id) {
-    var it = findById(id),
-      box = $('#box');
-    if (!it) {
-      box.innerHTML =
-        '<p class="msg err">Объект не найден. Вернитесь в <a href="#/hotels"><u>каталог</u></a>.</p>';
-      return;
-    }
-    document.title = it.name + ' — TripMix';
-    box.innerHTML =
-      '<div class="split"><div class="main"><div class="ph" id="mainPhoto">' +
-      picture(it) +
-      '</div>' +
-      thumbsHtml(it) +
-      '</div><aside class="card side wide"><h1 style="font-size:28px">' +
-      it.name +
-      '</h1><p class="mut">' +
-      it.addr +
-      (it.rating ? ' · рейтинг ' + String(it.rating).replace('.', ',') : '') +
-      '</p><p>' +
-      it.desc +
-      '</p><b style="font-size:24px">' +
-      (it.type === 'hotel' ? formatPrice(it.price) + ' / ночь' : formatPrice(it.price)) +
-      '</b><p class="mut" id="calc"></p><button class="btn" data-add="' +
-      it.id +
-      '">Добавить в план</button><div id="hm" class="map s"></div></aside></div>';
-    var p = getPlan();
-    if (p.trip && it.type === 'hotel')
-      $('#calc').textContent =
-        'Проживание ' + countNights(p.trip) + ' ноч.: ' + formatPrice(itemCost(it, p));
-    mapInit($('#hm'), [it], false);
+    var box = $('#box');
+    box.innerHTML = '<p class="mut">Загрузка…</p>';
+    Promise.all([api('GET', '/catalog/' + encodeURIComponent(id)), refreshTrip().catch(function () {})]).then(
+      function (res) {
+        var it = res[0];
+        document.title = it.name + ' — TripMix';
+        box.innerHTML =
+          '<div class="split"><div class="main"><div class="ph" id="mainPhoto">' +
+          picture(it) +
+          '</div>' +
+          thumbsHtml(it) +
+          '</div><aside class="card side wide"><h1 style="font-size:28px">' +
+          esc(it.name) +
+          '</h1><p class="mut">' +
+          esc(it.addr) +
+          (it.rating ? ' · рейтинг ' + String(it.rating).replace('.', ',') : '') +
+          '</p><p>' +
+          esc(it.desc) +
+          '</p><b style="font-size:24px">' +
+          (it.type === 'hotel' ? formatPrice(it.price) + ' / ночь' : formatPrice(it.price)) +
+          '</b><p class="mut" id="calc"></p><button class="btn" data-add="' +
+          it.id +
+          '">Добавить в план</button><div id="hm" class="map s"></div></aside></div>';
+        if (CUR && it.type === 'hotel')
+          $('#calc').textContent = 'Проживание ' + CUR.nights + ' ноч.: ' + formatPrice(it.price * CUR.nights);
+        mapInit($('#hm'), [it], false);
+      },
+      function (e) {
+        box.innerHTML = errHtml(e) + '<p>Вернитесь в <a href="#/hotels"><u>каталог</u></a>.</p>';
+      },
+    );
   },
   // Билеты и развлечения
   tickets: function () {
     ['ticket', 'fun'].forEach(function (t) {
-      $('#' + t).innerHTML = DATA.filter(function (x) {
-        return x.type === t;
-      })
-        .map(cardHtml)
-        .join('');
+      var box = $('#' + t);
+      box.innerHTML = '<p class="mut">Загрузка…</p>';
+      api('GET', '/catalog?type=' + t).then(
+        function (r) {
+          box.innerHTML = r.map(cardHtml).join('');
+        },
+        function (e) {
+          box.innerHTML = errHtml(e);
+        },
+      );
     });
   },
   // Карта: все объекты каталога, мой маршрут, фильтры, «Где я»
   map: function () {
-    var m = createMap($('#map'));
-    if (!m) return;
-    var layer = L.layerGroup().addTo(m),
-      here = null,
-      show = { hotel: true, ticket: true, fun: true };
-
-    // Перерисовать маркеры, маршрут и список слева
-    function draw() {
-      var p = getPlan(),
-        its = p.ids.map(findById).filter(Boolean),
-        line = [];
-      layer.clearLayers();
-      DATA.forEach(function (it) {
-        if (!show[it.type] || p.ids.indexOf(it.id) > -1) return;
-        L.marker([it.lat, it.lng], {
-          title: it.name,
-          icon: pinIcon(LETTERS[it.type], 't-' + it.type),
-        })
-          .addTo(layer)
-          .bindPopup(popupHtml(it, false));
-      });
-      its.forEach(function (it, i) {
-        L.marker([it.lat, it.lng], {
-          title: it.name,
-          icon: pinIcon(i + 1, 'plan'),
-          zIndexOffset: 1000,
-        })
-          .addTo(layer)
-          .bindPopup(popupHtml(it, true));
-        line.push([it.lat, it.lng]);
-      });
-      if (line.length > 1) {
-        L.polyline(line, { color: '#2563EB', weight: 4, dashArray: '10 6' }).addTo(layer);
-      }
-      $('#items').innerHTML = its.length
-        ? its
-            .map(function (x, i) {
-              return (
-                '<div class="card it"><span class="num">' +
-                (i + 1) +
-                '</span><div class="t"><b>' +
-                x.name +
-                '</b><p class="mut">' +
-                TYPES[x.type] +
-                '</p></div></div>'
-              );
-            })
-            .join('') +
-          '<div class="card"><p class="mut">Расстояние: ' +
-          routeLength(p).toFixed(1).replace('.', ',') +
-          ' км</p><b>Итого: ' +
-          formatPrice(totalCost(p)) +
-          '</b></div>'
-        : '<p class="msg">В плане пока нет объектов. Нажмите на точку на карте и выберите «Добавить в план».</p>';
-    }
-    // Приблизить карту к маршруту (или ко всем объектам, если план пуст)
-    function fit() {
-      var its = getPlan().ids.map(findById).filter(Boolean);
-      var pts = (its.length ? its : DATA).map(function (it) {
-        return [it.lat, it.lng];
-      });
-      m.fitBounds(pts, { padding: [40, 40], maxZoom: 15 });
-    }
-    // Галочки «Показать на карте»
-    document.querySelectorAll('#mapFilters input').forEach(function (c) {
-      show[c.value] = c.checked;
-      c.onchange = function () {
-        show[c.value] = c.checked;
-        draw();
-      };
-    });
-    $('#fitRoute').onclick = fit;
-    // Кнопка «Где я» (GPS браузера)
-    $('#locate').onclick = function () {
-      var msg = $('#locMsg');
-      msg.hidden = false;
-      if (!navigator.geolocation) {
-        msg.textContent = 'Ваш браузер не умеет определять местоположение.';
-        return;
-      }
-      msg.textContent = 'Определяем местоположение…';
-      navigator.geolocation.getCurrentPosition(
-        function (pos) {
-          var ll = [pos.coords.latitude, pos.coords.longitude];
-          if (here) here.remove();
-          here = L.circleMarker(ll, {
-            radius: 9,
-            color: '#fff',
-            weight: 3,
-            fillColor: '#111827',
-            fillOpacity: 1,
-          })
-            .addTo(m)
-            .bindPopup('Вы здесь');
-          m.setView(ll, 14);
-          msg.hidden = true;
-        },
-        function () {
-          msg.textContent =
-            'Не удалось определить местоположение. Разрешите доступ в браузере (нужен HTTPS или localhost).';
-        },
-        { timeout: 10000 },
-      );
-    };
-    // Если план изменили (кнопки во всплывающих окнах), перерисовать карту, не сбрасывая масштаб
-    window.onPlanChange = draw;
-    draw();
-    fit();
-  },
-  // Мой план: список, кнопки Вверх/Вниз/Удалить, сохранение
-  plan: function () {
-    var box = $('#plan');
-    function draw() {
-      var p = getPlan(),
-        its = p.ids.map(findById).filter(Boolean);
-      if (!p.trip) {
-        box.innerHTML =
-          '<p class="msg">Сначала <a href="#/"><u>создайте поездку</u></a>: укажите город и даты.</p>';
-        return;
-      }
-      var h =
-        '<div class="split"><div class="main" style="display:flex;flex-direction:column;gap:12px"><h1 style="font-size:28px">Мой план: ' +
-        '<span id="c"></span></h1><p class="mut" id="d"></p>';
-      h += its.length
-        ? its
-            .map(function (x, i) {
-              return (
-                '<div class="card it"><span class="num">' +
-                (i + 1) +
-                '</span><div class="t"><b>' +
-                x.name +
-                '</b><p class="mut">' +
-                TYPES[x.type] +
-                '</p></div><b>' +
-                formatPrice(itemCost(x, p)) +
-                '</b><button class="btn btn2 small" data-act="up" data-i="' +
-                i +
-                '"' +
-                (i === 0 ? ' disabled' : '') +
-                '>Вверх</button><button class="btn btn2 small" data-act="down" data-i="' +
-                i +
-                '"' +
-                (i === its.length - 1 ? ' disabled' : '') +
-                '>Вниз</button><button class="btn btn2 small" data-act="del" data-i="' +
-                i +
-                '">Удалить</button></div>'
-              );
-            })
-            .join('')
-        : '<p class="msg">План пуст. Добавьте отель, билеты и развлечения.</p>';
-      h +=
-        '<div class="row"><a class="btn" href="#/hotels">Добавить объект</a></div></div><aside class="card side"><h3>Сводка</h3><div id="m" class="map s"></div><p class="mut">Расстояние между точками: ' +
-        routeLength(p).toFixed(1).replace('.', ',') +
-        ' км</p><b style="font-size:24px">' +
-        formatPrice(totalCost(p)) +
-        '</b><p class="mut">Отель считается за ночь, билеты и развлечения — на каждого путешественника.</p><button class="btn" id="save">Сохранить план</button><p class="msg" id="ok" hidden></p></aside></div><section><h2 style="font-size:22px;margin-bottom:12px">Сохранённые планы</h2><div id="saved" style="display:flex;flex-direction:column;gap:10px"></div></section>';
-      box.innerHTML = h;
-      $('#c').textContent = p.trip.city;
-      $('#d').textContent =
-        p.trip.start.split('-').reverse().join('.') +
-        ' — ' +
-        p.trip.end.split('-').reverse().join('.') +
-        ', путешественников: ' +
-        p.trip.guests;
-      mapInit($('#m'), its, true);
-      $('#save').onclick = function () {
-        if (!its.length) {
-          var o = $('#ok');
-          o.hidden = false;
-          o.textContent = 'Добавьте хотя бы один объект, чтобы сохранить план.';
+    var items = $('#items');
+    items.innerHTML = '<p class="mut">Загрузка…</p>';
+    Promise.all([
+      createMap($('#map')),
+      api('GET', '/catalog'),
+      refreshTrip().catch(function () {}),
+    ]).then(
+      function (res) {
+        var m = res[0];
+        DATA = res[1];
+        if (!m) {
+          items.innerHTML = '';
           return;
         }
-        var s = readStorage(SAVED, []);
-        s.push({ name: p.trip.city + ', ' + p.trip.start, trip: p.trip, ids: p.ids.slice() });
-        writeStorage(SAVED, s);
-        var o = $('#ok');
-        o.hidden = false;
-        o.textContent = 'План сохранён. Он появится в списке ниже.';
-        drawSaved();
-      };
-      drawSaved();
+        var layer = [], // функции, убирающие значки и линию с карты
+          here = null,
+          show = { hotel: true, ticket: true, fun: true };
+
+        // Перерисовать маркеры, маршрут и список слева
+        function draw() {
+          var its = CUR ? CUR.items : [],
+            inPlan = {},
+            line = [];
+          m._iw.close();
+          layer.forEach(function (rm) {
+            rm();
+          });
+          layer = [];
+          its.forEach(function (x) {
+            inPlan[x.id] = true;
+          });
+          DATA.forEach(function (it) {
+            if (!show[it.type] || inPlan[it.id]) return;
+            layer.push(addPin(m, it, LETTERS[it.type], 't-' + it.type, popupHtml(it, false)));
+          });
+          its.forEach(function (it, i) {
+            layer.push(addPin(m, it, i + 1, 'plan', popupHtml(it, true), 1000));
+            line.push({ lat: it.lat, lng: it.lng });
+          });
+          if (line.length > 1) layer.push(addRoute(m, line));
+          if (!isLoggedIn())
+            items.innerHTML =
+              '<p class="msg"><a href="#/login"><u>Войдите</u></a>, чтобы собирать маршрут и сохранять план.</p>';
+          else if (!CUR)
+            items.innerHTML =
+              '<p class="msg">Сначала <a href="#/"><u>создайте поездку</u></a>: укажите город и даты.</p>';
+          else
+            items.innerHTML = its.length
+              ? its
+                  .map(function (x, i) {
+                    return (
+                      '<div class="card it"><span class="num">' +
+                      (i + 1) +
+                      '</span><div class="t"><b>' +
+                      esc(x.name) +
+                      '</b><p class="mut">' +
+                      TYPES[x.type] +
+                      '</p></div></div>'
+                    );
+                  })
+                  .join('') +
+                '<div class="card"><p class="mut">Расстояние: ' +
+                formatKm(CUR.distance_km) +
+                ' км</p><b>Итого: ' +
+                formatPrice(CUR.total_cost) +
+                '</b></div>'
+              : '<p class="msg">В плане пока нет объектов. Нажмите на точку на карте и выберите «Добавить в план».</p>';
+        }
+        // Приблизить карту к маршруту (или ко всем объектам, если план пуст)
+        function fit() {
+          var its = CUR && CUR.items.length ? CUR.items : DATA;
+          fitTo(
+            m,
+            its.map(function (it) {
+              return { lat: it.lat, lng: it.lng };
+            }),
+          );
+        }
+        // Галочки «Показать на карте»
+        document.querySelectorAll('#mapFilters input').forEach(function (c) {
+          show[c.value] = c.checked;
+          c.onchange = function () {
+            show[c.value] = c.checked;
+            draw();
+          };
+        });
+        $('#fitRoute').onclick = fit;
+        // Кнопка «Где я» (GPS браузера)
+        $('#locate').onclick = function () {
+          var msg = $('#locMsg');
+          msg.hidden = false;
+          if (!navigator.geolocation) {
+            msg.textContent = 'Ваш браузер не умеет определять местоположение.';
+            return;
+          }
+          msg.textContent = 'Определяем местоположение…';
+          navigator.geolocation.getCurrentPosition(
+            function (pos) {
+              var ll = { lat: pos.coords.latitude, lng: pos.coords.longitude },
+                d = document.createElement('div');
+              d.style.cssText =
+                'width:18px;height:18px;border-radius:50%;background:#111827;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);transform:translateY(50%)';
+              if (here) here.map = null;
+              here = new google.maps.marker.AdvancedMarkerElement({
+                map: m,
+                position: ll,
+                content: d,
+                title: 'Вы здесь',
+              });
+              m.setCenter(ll);
+              m.setZoom(14);
+              msg.hidden = true;
+            },
+            function () {
+              msg.textContent =
+                'Не удалось определить местоположение. Разрешите доступ в браузере (нужен HTTPS или localhost).';
+            },
+            { timeout: 10000 },
+          );
+        };
+        // Если план изменили (кнопки во всплывающих окнах), перерисовать карту, не сбрасывая масштаб
+        window.onPlanChange = draw;
+        draw();
+        fit();
+      },
+      function (e) {
+        items.innerHTML = errHtml(e);
+      },
+    );
+  },
+  // Мой план: список, кнопки Вверх/Вниз/Удалить, сохранение, «Мои поездки»
+  plan: function () {
+    var box = $('#plan');
+    if (!isLoggedIn()) {
+      box.innerHTML =
+        '<p class="msg">План и сохранённые поездки доступны после входа. <a href="#/login"><u>Войдите или зарегистрируйтесь</u></a>.</p>';
+      return;
     }
-    function drawSaved() {
-      var s = readStorage(SAVED, []),
-        b = $('#saved');
-      if (!b) return;
-      b.innerHTML = s.length ? '' : '<p class="mut">Пока нет сохранённых планов.</p>';
-      s.forEach(function (x, i) {
-        var d = document.createElement('div');
-        d.className = 'card it';
-        d.innerHTML =
-          '<div class="t"><b></b><p class="mut">Объектов: ' +
-          x.ids.length +
-          '</p></div><button class="btn btn2 small" data-open="' +
-          i +
-          '">Открыть</button><button class="btn btn2 small" data-rm="' +
-          i +
-          '">Удалить</button>';
-        d.querySelector('b').textContent = x.name;
-        b.appendChild(d);
+    box.innerHTML = '<p class="mut">Загрузка…</p>';
+    function load() {
+      refreshTrip().then(draw, function (e) {
+        box.innerHTML = errHtml(e);
       });
+    }
+    function draw() {
+      var p = CUR,
+        its = p ? p.items : [],
+        h = '';
+      if (p) {
+        h =
+          '<div class="split"><div class="main" style="display:flex;flex-direction:column;gap:12px"><h1 style="font-size:28px">Мой план: ' +
+          '<span id="c"></span></h1><p class="mut" id="d"></p>';
+        h += its.length
+          ? its
+              .map(function (x, i) {
+                return (
+                  '<div class="card it"><span class="num">' +
+                  (i + 1) +
+                  '</span><div class="t"><b>' +
+                  esc(x.name) +
+                  '</b><p class="mut">' +
+                  TYPES[x.type] +
+                  (x.leg_km !== null ? ' · ' + formatKm(x.leg_km) + ' км от предыдущей точки' : '') +
+                  '</p></div><b>' +
+                  formatPrice(x.cost) +
+                  '</b><button class="btn btn2 small" data-act="up" data-pid="' +
+                  x.point_id +
+                  '"' +
+                  (i === 0 ? ' disabled' : '') +
+                  '>Вверх</button><button class="btn btn2 small" data-act="down" data-pid="' +
+                  x.point_id +
+                  '"' +
+                  (i === its.length - 1 ? ' disabled' : '') +
+                  '>Вниз</button><button class="btn btn2 small" data-act="del" data-pid="' +
+                  x.point_id +
+                  '">Удалить</button></div>'
+                );
+              })
+              .join('')
+          : '<p class="msg">План пуст. Добавьте отель, билеты и развлечения.</p>';
+        h +=
+          '<div class="row"><a class="btn" href="#/hotels">Добавить объект</a></div></div><aside class="card side"><h3>Сводка</h3><div id="m" class="map s"></div><p class="mut">Расстояние между точками: ' +
+          formatKm(p.distance_km) +
+          ' км</p><b style="font-size:24px">' +
+          formatPrice(p.total_cost) +
+          '</b><p class="mut">Отель считается за ночь, билеты и развлечения — на каждого путешественника.</p>' +
+          '<label class="in">Название поездки<input id="tname" maxlength="150"></label>' +
+          '<button class="btn" id="save">Сохранить поездку</button><p class="msg" id="ok" role="status" hidden></p></aside></div>';
+      } else {
+        h =
+          '<p class="msg">Сначала <a href="#/"><u>создайте поездку</u></a> или откройте одну из сохранённых ниже.</p>';
+      }
+      h +=
+        '<section><h2 style="font-size:22px;margin-bottom:12px">Мои поездки</h2><div id="saved" style="display:flex;flex-direction:column;gap:10px"><p class="mut">Загрузка…</p></div></section>';
+      box.innerHTML = h;
+      if (p) {
+        $('#c').textContent = p.city;
+        $('#d').textContent =
+          p.start.split('-').reverse().join('.') +
+          ' — ' +
+          p.end.split('-').reverse().join('.') +
+          ', путешественников: ' +
+          p.guests;
+        $('#tname').value = p.name;
+        mapInit($('#m'), its, true);
+        $('#save').onclick = function () {
+          var o = $('#ok'),
+            name = $('#tname').value.trim();
+          o.hidden = false;
+          o.classList.remove('err');
+          if (!its.length) {
+            o.textContent = 'Добавьте хотя бы один объект, чтобы сохранить поездку.';
+            return;
+          }
+          api('PATCH', '/trips/' + p.id, { name: name || p.name }).then(
+            function (t) {
+              CUR = t;
+              o.textContent = 'Поездка сохранена: «' + t.name + '». Она в списке «Мои поездки».';
+              drawTrips();
+            },
+            function (e) {
+              o.classList.add('err');
+              o.textContent = e.message;
+            },
+          );
+        };
+      }
+      drawTrips();
+    }
+    function drawTrips() {
+      var b = $('#saved');
+      api('GET', '/trips').then(
+        function (s) {
+          if (!b) return;
+          b.innerHTML = s.length ? '' : '<p class="mut">Пока нет сохранённых поездок.</p>';
+          s.forEach(function (x) {
+            var d = document.createElement('div');
+            d.className = 'card it';
+            d.innerHTML =
+              '<div class="t"><b></b><p class="mut"></p></div><button class="btn btn2 small" data-open="' +
+              x.id +
+              '">Открыть</button><button class="btn btn2 small" data-rm="' +
+              x.id +
+              '">Удалить</button>';
+            d.querySelector('b').textContent = x.name;
+            d.querySelector('p').textContent =
+              'Объектов: ' + x.items_count + ' · ' + formatPrice(x.total_cost) + (CUR && CUR.id === x.id ? ' · открыта' : '');
+            b.appendChild(d);
+          });
+        },
+        function (e) {
+          if (b) b.innerHTML = errHtml(e);
+        },
+      );
     }
     box.onclick = function (e) {
       var b = e.target.closest('button');
       if (!b) return;
-      var p = getPlan(),
-        i = +b.dataset.i;
-      if (b.dataset.act === 'up' && i > 0) {
-        var t = p.ids[i];
-        p.ids[i] = p.ids[i - 1];
-        p.ids[i - 1] = t;
-      } else if (b.dataset.act === 'down' && i < p.ids.length - 1) {
-        var t2 = p.ids[i];
-        p.ids[i] = p.ids[i + 1];
-        p.ids[i + 1] = t2;
+      var tid = readStorage(TRIP, null),
+        req;
+      if (b.dataset.act === 'up' || b.dataset.act === 'down') {
+        req = api('POST', '/trips/' + tid + '/items/' + b.dataset.pid + '/move', { direction: b.dataset.act });
       } else if (b.dataset.act === 'del') {
-        p.ids.splice(i, 1);
+        req = api('DELETE', '/trips/' + tid + '/items/' + b.dataset.pid);
       } else if (b.dataset.open !== undefined) {
-        var s = readStorage(SAVED, [])[+b.dataset.open];
-        p = { trip: s.trip, ids: s.ids.slice() };
+        writeStorage(TRIP, +b.dataset.open);
+        load();
+        return;
       } else if (b.dataset.rm !== undefined) {
-        var s2 = readStorage(SAVED, []);
-        s2.splice(+b.dataset.rm, 1);
-        writeStorage(SAVED, s2);
-        drawSaved();
+        if (!window.confirm('Удалить поездку? Это действие нельзя отменить.')) return;
+        api('DELETE', '/trips/' + b.dataset.rm).then(function () {
+          if (+b.dataset.rm === +tid) {
+            try {
+              localStorage.removeItem(TRIP);
+            } catch (x) {}
+            CUR = null;
+          }
+          showToast('Поездка удалена');
+          load();
+        }, function (er) {
+          showToast(er.message);
+        });
         return;
       } else return;
-      writeStorage(KEY, p);
-      draw();
+      req.then(
+        function (t) {
+          CUR = t;
+          draw();
+        },
+        function (er) {
+          showToast(er.message);
+        },
+      );
     };
-    draw();
+    load();
   },
-  // Вход и регистрация (учебный вариант, без сервера)
+  // Вход и регистрация (запросы к серверу, пароль хранится в БД только в виде хэша)
   login: function () {
-    var mode = $('#mode');
-    document.querySelectorAll('form').forEach(function (f) {
+    document.querySelectorAll('[data-view="login"] form').forEach(function (f) {
+      var isReg = !!f.elements.namedItem('name');
       f.onsubmit = function (e) {
         e.preventDefault();
-        var er = f.querySelector('.msg');
-        er.hidden = true;
-        var em = f.email.value.trim(),
+        var er = f.querySelector('.msg'),
+          btn = f.querySelector('button'),
+          em = f.email.value.trim(),
           pw = f.password.value,
-          nm = f.name ? f.name.value.trim() : '';
-        if (!/^\S+@\S+\.\S+$/.test(em)) {
-          er.textContent = 'Введите корректный адрес электронной почты.';
+          nm = isReg ? f.elements.namedItem('name').value.trim() : '';
+        er.hidden = true;
+        function fail(t) {
+          er.textContent = t;
           er.hidden = false;
-          return;
         }
-        if (pw.length < 6) {
-          er.textContent = 'Пароль должен быть не короче 6 символов.';
-          er.hidden = false;
-          return;
-        }
-        if (f.name && !nm) {
-          er.textContent = 'Введите имя.';
-          er.hidden = false;
-          return;
-        }
-        writeStorage(USER, { name: nm || em.split('@')[0], email: em });
-        location.hash = '#/';
+        if (!/^\S+@\S+\.\S+$/.test(em)) return fail('Введите корректный адрес электронной почты.');
+        if (pw.length < 6) return fail('Пароль должен быть не короче 6 символов.');
+        if (isReg && !nm) return fail('Введите имя.');
+        btn.disabled = true;
+        api('POST', isReg ? '/auth/register' : '/auth/login', isReg ? { name: nm, email: em, password: pw } : { email: em, password: pw })
+          .then(function (r) {
+            writeStorage(TOKEN, r.token);
+            writeStorage(USER, r.user);
+            f.reset();
+            authInit();
+            location.hash = '#/';
+          })
+          .catch(function (x) {
+            fail(x.message);
+          })
+          .then(function () {
+            btn.disabled = false;
+          });
       };
     });
   },
@@ -908,15 +1048,7 @@ document.addEventListener('click', function (e) {
   if (th) $('#mainPhoto img').src = th.dataset.src;
   // Кнопка «Убрать из плана» во всплывающем окне карты
   var d = e.target.closest('[data-del]');
-  if (d) {
-    var p = getPlan();
-    p.ids = p.ids.filter(function (id) {
-      return id !== d.dataset.del;
-    });
-    writeStorage(KEY, p);
-    showToast('Убрано из плана');
-    if (window.onPlanChange) window.onPlanChange();
-  }
+  if (d) removeFromPlan(d.dataset.del);
 });
 
 /* ---------- 5. ПЕРЕКЛЮЧЕНИЕ РАЗДЕЛОВ ----------
@@ -942,4 +1074,13 @@ window.addEventListener('hashchange', route);
 document.addEventListener('DOMContentLoaded', function () {
   authInit();
   route();
+  // Проверить, что сохранённый вход ещё действителен
+  if (isLoggedIn())
+    api('GET', '/auth/me').then(
+      function (u) {
+        writeStorage(USER, u);
+        authInit();
+      },
+      function () {},
+    );
 });
